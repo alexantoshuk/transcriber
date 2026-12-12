@@ -1,14 +1,37 @@
 #!/usr/bin/env python3
-"""CLI: transcribe an audio file to a sibling .txt via faster-whisper."""
+"""CLI: transcribe audio/video to a sibling .txt via faster-whisper."""
 
 import argparse
 import os
 import sys
 from pathlib import Path
 
+import av
 import ctranslate2
 import numpy as np
 from faster_whisper import BatchedInferencePipeline, WhisperModel
+
+# Audio + common video containers (PyAV reads the first audio stream).
+SUPPORTED_EXTENSIONS = frozenset(
+    {
+        ".aac",
+        ".aif",
+        ".aiff",
+        ".flac",
+        ".m4a",
+        ".mp3",
+        ".ogg",
+        ".opus",
+        ".wav",
+        ".wma",
+        ".webm",
+        ".mp4",
+        ".mov",
+        ".avi",
+        ".mkv",
+        ".m4v",
+    }
+)
 
 
 def format_duration(seconds: float) -> str:
@@ -144,13 +167,83 @@ def load_model(
     return model, device, compute_type, batch_size
 
 
+def ensure_media_ok(path: Path) -> None:
+    """Validate extension and that the container has a decodable audio stream."""
+    suffix = path.suffix.lower()
+    if suffix and suffix not in SUPPORTED_EXTENSIONS:
+        supported = ", ".join(sorted(SUPPORTED_EXTENSIONS))
+        raise ValueError(
+            f"Unsupported format '{suffix}'. Supported: {supported}"
+        )
+
+    try:
+        with av.open(str(path), mode="r") as container:
+            if not container.streams.audio:
+                raise ValueError(
+                    f"No audio stream in {path.name}. "
+                    "Video/audio file must contain a soundtrack."
+                )
+    except av.FFmpegError as exc:
+        raise ValueError(f"Cannot open media file: {exc}") from exc
+
+
+def transcribe_one(
+    pipeline: BatchedInferencePipeline,
+    media: Path,
+    *,
+    language: str | None,
+    batch_size: int,
+) -> Path:
+    """Transcribe one file. Returns output .txt path. Raises on failure."""
+    ensure_media_ok(media)
+    out = media.with_name(media.name + ".txt")
+
+    print(
+        f"Transcribing {media.name} (batched, batch_size={batch_size})...\n"
+        "Decoding audio track + VAD first (can take a while on long files)..."
+    )
+    segments, info = pipeline.transcribe(
+        str(media),
+        language=language,
+        vad_filter=True,
+        beam_size=5,
+        batch_size=batch_size,
+        log_progress=True,
+    )
+    print(
+        f"Detected language: {info.language} "
+        f"({info.language_probability:.2f}), "
+        f"duration {format_duration(info.duration)} "
+        f"(speech {format_duration(info.duration_after_vad)})"
+    )
+
+    lines = []
+    for segment in segments:
+        text = (segment.text or "").strip()
+        if text:
+            lines.append(text)
+
+    out.write_text("\n".join(lines).strip() + "\n", encoding="utf-8")
+    print(f"Saved: {out}")
+    return out
+
+
 def main() -> int:
     add_nvidia_dll_dirs()
 
     parser = argparse.ArgumentParser(
-        description="Transcribe an audio file. Writes <filename>.txt next to the input."
+        description=(
+            "Transcribe audio/video file(s) (mp3/wav/m4a/mp4/mov/avi/…). "
+            "Writes <filename>.txt next to each input. "
+            "Pass multiple paths for batch mode (errors skip to the next file)."
+        )
     )
-    parser.add_argument("audio", type=Path, help="Path to the audio file")
+    parser.add_argument(
+        "media",
+        nargs="+",
+        type=Path,
+        help="One or more audio/video files (audio track is transcribed)",
+    )
     parser.add_argument(
         "--model",
         default="base",
@@ -175,13 +268,9 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    audio = args.audio.resolve()
-    if not audio.is_file():
-        print(f"Error: file not found: {audio}", file=sys.stderr)
-        return 1
-
-    # interview.mp3 → interview.mp3.txt (same folder)
-    out = audio.with_name(audio.name + ".txt")
+    paths = [p.resolve() for p in args.media]
+    total = len(paths)
+    print(f"Batch: {total} file(s)")
 
     try:
         device, compute_type = resolve_device(args.device)
@@ -217,34 +306,29 @@ def main() -> int:
     # Batched path chunks long audio (~30s) so STFT does not OOM on multi-hour files.
     pipeline = BatchedInferencePipeline(model=model)
 
-    print(
-        f"Transcribing {audio.name} (batched, batch_size={batch_size})...\n"
-        "Decoding audio + VAD first (can take a while on long files)..."
-    )
-    segments, info = pipeline.transcribe(
-        str(audio),
-        language=args.language,
-        vad_filter=True,
-        beam_size=5,
-        batch_size=batch_size,
-        log_progress=True,
-    )
-    print(
-        f"Detected language: {info.language} "
-        f"({info.language_probability:.2f}), "
-        f"duration {format_duration(info.duration)} "
-        f"(speech {format_duration(info.duration_after_vad)})"
-    )
+    ok = 0
+    failed = 0
+    for index, media in enumerate(paths, start=1):
+        print(f"\n=== [{index}/{total}] {media.name} ===")
+        if not media.is_file():
+            print(f"Error: file not found: {media}", file=sys.stderr)
+            failed += 1
+            continue
+        try:
+            transcribe_one(
+                pipeline,
+                media,
+                language=args.language,
+                batch_size=batch_size,
+            )
+            ok += 1
+        except Exception as exc:
+            print(f"Error: {media.name}: {exc}", file=sys.stderr)
+            print("Skipping to next file...", file=sys.stderr)
+            failed += 1
 
-    lines = []
-    for segment in segments:
-        text = (segment.text or "").strip()
-        if text:
-            lines.append(text)
-
-    out.write_text("\n".join(lines).strip() + "\n", encoding="utf-8")
-    print(f"Saved: {out}")
-    return 0
+    print(f"\nDone. OK: {ok}, failed: {failed}, total: {total}")
+    return 0 if failed == 0 else 1
 
 
 if __name__ == "__main__":

@@ -1,12 +1,13 @@
 # Transcriber
 
-Simple CLI: pass an audio file in, get a `.txt` transcript next to it.
+Simple CLI: pass an audio or video file in, get a `.txt` transcript next to it.
 
 ```
 interview.mp3  →  interview.mp3.txt
+meeting.mp4    →  meeting.mp4.txt
 ```
 
-Uses [faster-whisper](https://pypi.org/project/faster-whisper/) — a fast Whisper build with punctuation and casing. No separate FFmpeg install (decoding via PyAV).
+Uses [faster-whisper](https://pypi.org/project/faster-whisper/) — a fast Whisper build with punctuation and casing. No separate FFmpeg install (decoding via PyAV). For video, the **audio track** is transcribed.
 
 ## Requirements
 
@@ -31,9 +32,15 @@ pip install -r requirements.txt
 
 ```bash
 python transcribe.py path/to/audio.mp3
+python transcribe.py path/to/video.mp4
+python transcribe.py a.mp3 b.mp4 c.mov
 ```
 
-Output: `path/to/audio.mp3.txt` (one segment per line).
+Output: `path/to/file.ext.txt` next to each input (one segment per line).
+
+Batch mode: pass multiple paths; if one file fails, the error is printed and the rest continue.
+
+Supported formats include: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `opus`, `webm`, `mp4`, `mov`, `avi`, `mkv`, `m4v`.
 
 ### Options
 
@@ -44,12 +51,12 @@ Output: `path/to/audio.mp3.txt` (one segment per line).
 | `--device` | `auto` (default: NVIDIA CUDA if available, else CPU), `cuda`, or `cpu` |
 
 ```bash
-python transcribe.py meeting.wav --model small --language ru
+python transcribe.py meeting.mp4 --model small --language ru
 ```
 
 ### Drag and drop (Windows)
 
-Drop an audio file onto `Transcribe.cmd` (uses `--language ru` by default).
+Drop one or more audio/video files onto `Transcribe.cmd` (uses `--language ru` by default). Failed files are skipped; the rest keep going.
 
 ## Layout
 

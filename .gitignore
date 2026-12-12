@@ -7,19 +7,23 @@ __pycache__/
 *.txt
 !requirements.txt
 
-# audio
+# audio / video
 *.aac
 *.aif
 *.aiff
 *.alac
 *.amr
 *.au
+*.avi
 *.caf
 *.flac
 *.m4a
 *.m4b
+*.m4v
 *.mid
 *.midi
+*.mkv
+*.mov
 *.mp2
 *.mp3
 *.mp4

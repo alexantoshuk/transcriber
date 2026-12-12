@@ -1,7 +1,7 @@
 @echo off
 cd /d "%~dp0"
 if "%~1"=="" (
-  echo Drop an audio file onto this shortcut.
+  echo Drop one or more audio/video files onto this shortcut.
   pause
   exit /b 1
 )
