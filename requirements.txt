@@ -1,0 +1,4 @@
+gigaam[longform]>=0.1.0
+# pyannote 3.x (pulled by gigaam[longform]) still uses use_auth_token=
+# which huggingface_hub removed in 0.36+; we shim it in transcribe.py.
+huggingface_hub>=0.23
