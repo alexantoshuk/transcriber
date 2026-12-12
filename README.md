@@ -1,18 +1,18 @@
 # Transcriber
 
-Простой CLI: на вход — аудиофайл, на выход — `.txt` с текстом рядом с ним.
+Simple CLI: pass an audio file in, get a `.txt` transcript next to it.
 
 ```
 interview.mp3  →  interview.mp3.txt
 ```
 
-Использует [faster-whisper](https://pypi.org/project/faster-whisper/) — быстрый Whisper с пунктуацией и регистром. FFmpeg отдельно ставить не нужно (декодирование через PyAV).
+Uses [faster-whisper](https://pypi.org/project/faster-whisper/) — a fast Whisper build with punctuation and casing. No separate FFmpeg install (decoding via PyAV).
 
-## Требования
+## Requirements
 
 - Python ≥ 3.9
 
-## Установка
+## Install
 
 ```bash
 python -m venv .venv
@@ -26,31 +26,36 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-## Использование
+## Usage
 
 ```bash
 python transcribe.py path/to/audio.mp3
 ```
 
-Результат: `path/to/audio.mp3.txt` (каждый сегмент с новой строки).
+Output: `path/to/audio.mp3.txt` (one segment per line).
 
-### Опции
+### Options
 
-| Опция | Описание |
-|-------|----------|
-| `--model` | Модель: `tiny`, `base` (по умолчанию), `small`, `medium`, `large-v3`, `turbo` |
-| `--language` | Язык, например `ru` или `en`. Без флага — автоопределение |
-| `--device` | `cpu` (по умолчанию), `cuda`, `auto` |
+| Option | Description |
+|--------|-------------|
+| `--model` | Model: `tiny`, `base` (default), `small`, `medium`, `large-v3`, `turbo` |
+| `--language` | Language code, e.g. `ru` or `en`. Omit to auto-detect |
+| `--device` | `cpu` (default), `cuda`, or `auto` |
 
 ```bash
 python transcribe.py meeting.wav --model small --language ru
 ```
 
-## Структура
+### Drag and drop (Windows)
+
+Drop an audio file onto `Transcribe.cmd` (uses `--language ru` by default).
+
+## Layout
 
 ```
 transcriber/
 ├── transcribe.py      # CLI
+├── Transcribe.cmd     # Windows drag-and-drop helper
 ├── requirements.txt
 └── README.md
 ```
