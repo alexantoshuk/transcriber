@@ -6,6 +6,16 @@ import sys
 from pathlib import Path
 
 from faster_whisper import WhisperModel
+from tqdm import tqdm
+
+
+def format_duration(seconds: float) -> str:
+    seconds = max(0, int(seconds))
+    h, rem = divmod(seconds, 3600)
+    m, s = divmod(rem, 60)
+    if h:
+        return f"{h:d}:{m:02d}:{s:02d}"
+    return f"{m:d}:{s:02d}"
 
 
 def main() -> int:
@@ -63,14 +73,32 @@ def main() -> int:
     )
     print(
         f"Detected language: {info.language} "
-        f"({info.language_probability:.2f})"
+        f"({info.language_probability:.2f}), "
+        f"duration {format_duration(info.duration)}"
     )
 
+    total = max(float(info.duration), 0.001)
     lines = []
-    for segment in segments:
-        text = (segment.text or "").strip()
-        if text:
-            lines.append(text)
+    last_end = 0.0
+    with tqdm(
+        total=total,
+        unit="s",
+        desc="Progress",
+        bar_format=(
+            "{desc}: {percentage:3.0f}%|{bar}| "
+            "{n:.0f}/{total:.0f}s [{elapsed}<{remaining}]"
+        ),
+    ) as pbar:
+        for segment in segments:
+            text = (segment.text or "").strip()
+            if text:
+                lines.append(text)
+            end = float(segment.end or 0.0)
+            if end > last_end:
+                pbar.update(end - last_end)
+                last_end = end
+        if last_end < total:
+            pbar.update(total - last_end)
 
     out.write_text("\n".join(lines).strip() + "\n", encoding="utf-8")
     print(f"Saved: {out}")
