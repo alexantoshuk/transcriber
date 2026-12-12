@@ -11,6 +11,7 @@ Uses [faster-whisper](https://pypi.org/project/faster-whisper/) — a fast Whisp
 ## Requirements
 
 - Python ≥ 3.9
+- For NVIDIA GPU: CUDA 12 libs (`nvidia-cublas-cu12`, `nvidia-cudnn-cu12` from `requirements.txt`). Drivers alone are not enough.
 
 ## Install
 
@@ -40,7 +41,7 @@ Output: `path/to/audio.mp3.txt` (one segment per line).
 |--------|-------------|
 | `--model` | Model: `tiny`, `base` (default), `small`, `medium`, `large-v3`, `turbo` |
 | `--language` | Language code, e.g. `ru` or `en`. Omit to auto-detect |
-| `--device` | `cpu` (default), `cuda`, or `auto` |
+| `--device` | `auto` (default: NVIDIA CUDA if available, else CPU), `cuda`, or `cpu` |
 
 ```bash
 python transcribe.py meeting.wav --model small --language ru

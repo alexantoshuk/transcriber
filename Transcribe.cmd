@@ -5,6 +5,6 @@ if "%~1"=="" (
   pause
   exit /b 1
 )
-"C:\Python312\python.exe" "%~dp0transcribe.py" --language ru %*
+"C:\Python312\python.exe" "%~dp0transcribe.py" --language ru --device auto %*
 echo.
 pause

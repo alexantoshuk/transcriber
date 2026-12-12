@@ -4,3 +4,6 @@ faster-whisper>=1.1.0
 av>=11,<19
 # Old onnxruntime (e.g. 1.17 from gigaam) breaks on NumPy 2.x.
 onnxruntime>=1.19,<2
+# CUDA 12 runtime libs for NVIDIA GPU (ctranslate2 needs cublas64_12 / cuDNN 9).
+nvidia-cublas-cu12
+nvidia-cudnn-cu12==9.*
