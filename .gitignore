@@ -2,5 +2,33 @@
 .venv/
 __pycache__/
 *.pyc
+
+# transcripts — keep requirements.txt
 *.txt
 !requirements.txt
+
+# audio
+*.aac
+*.aif
+*.aiff
+*.alac
+*.amr
+*.au
+*.caf
+*.flac
+*.m4a
+*.m4b
+*.mid
+*.midi
+*.mp2
+*.mp3
+*.mp4
+*.mpc
+*.ogg
+*.oga
+*.opus
+*.ra
+*.wma
+*.wav
+*.webm
+*.wv

@@ -1,4 +1,6 @@
-gigaam[longform]>=0.1.0
-# pyannote 3.x (pulled by gigaam[longform]) still uses use_auth_token=
-# which huggingface_hub removed in 0.36+; we shim it in transcribe.py.
-huggingface_hub>=0.23
+faster-whisper>=1.1.0
+# faster-whisper 1.2.1 still passes metadata_errors= to av.open();
+# PyAV 19 removed that argument. Pin until a fixed FW release.
+av>=11,<19
+# Old onnxruntime (e.g. 1.17 from gigaam) breaks on NumPy 2.x.
+onnxruntime>=1.19,<2

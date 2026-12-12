@@ -3,20 +3,14 @@
 Простой CLI: на вход — аудиофайл, на выход — `.txt` с текстом рядом с ним.
 
 ```
-interview.mp3  →  interview.txt
+interview.mp3  →  interview.mp3.txt
 ```
 
-Использует [GigaAM](https://pypi.org/project/gigaam/) (`transcribe_longform`) — ASR для русского языка с VAD для длинных записей.
+Использует [faster-whisper](https://pypi.org/project/faster-whisper/) — быстрый Whisper с пунктуацией и регистром. FFmpeg отдельно ставить не нужно (декодирование через PyAV).
 
 ## Требования
 
-- Python ≥ 3.8
-- [FFmpeg](https://ffmpeg.org/) в `PATH`
-- Токен Hugging Face (`HF_TOKEN`) — нужен для pyannote VAD:
-  1. [Создать токен](https://huggingface.co/settings/tokens)
-  2. Принять условия доступа:
-     - [pyannote/voice-activity-detection](https://huggingface.co/pyannote/voice-activity-detection)
-     - [pyannote/segmentation](https://huggingface.co/pyannote/segmentation)
+- Python ≥ 3.9
 
 ## Установка
 
@@ -34,36 +28,22 @@ pip install -r requirements.txt
 
 ## Использование
 
-Без токена работает short-form (удобно для коротких клипов ≤30 с).
-Для длинных записей нужен `HF_TOKEN` — long-form через pyannote VAD.
-
-Создай файл `.env` в корне проекта:
-
-```env
-HF_TOKEN=hf_...
-```
-
-Или в PowerShell на сессию (не `set` — в PowerShell это не работает):
-
-```powershell
-$env:HF_TOKEN = "hf_..."
-```
-
 ```bash
 python transcribe.py path/to/audio.mp3
 ```
 
-Результат: `path/to/audio.txt` (при long-form — каждая реплика с новой строки).
+Результат: `path/to/audio.mp3.txt` (каждый сегмент с новой строки).
 
 ### Опции
 
 | Опция | Описание |
 |-------|----------|
-| `--model` | Модель GigaAM: `ctc` (по умолчанию), `rnnt`, `v2_ctc`, `v2_rnnt`, `v1_ctc`, `v1_rnnt` |
-| `--hf-token` | Hugging Face токен (альтернатива `.env` / переменной окружения) |
+| `--model` | Модель: `tiny`, `base` (по умолчанию), `small`, `medium`, `large-v3`, `turbo` |
+| `--language` | Язык, например `ru` или `en`. Без флага — автоопределение |
+| `--device` | `cpu` (по умолчанию), `cuda`, `auto` |
 
 ```bash
-python transcribe.py meeting.wav --model rnnt
+python transcribe.py meeting.wav --model small --language ru
 ```
 
 ## Структура
